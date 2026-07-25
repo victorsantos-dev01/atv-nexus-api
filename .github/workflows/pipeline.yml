@@ -38,7 +38,7 @@ jobs:
         run: npm install
 
       - name: Verificar Instalação
-        run: npm "Build/setup concluído com sucesso"
+        run: echo "Build/setup concluído com sucesso"
 
   lint-and-quality:
     name: 2. Lint & Quality
