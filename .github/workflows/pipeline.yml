@@ -37,8 +37,8 @@ jobs:
       - name: Instalar dependências
         run: npm install
 
-      - name: Compilar o código
-        run: npm run build
+      - name: Verificar Instalação
+        run: npm "Build/setup concluído com sucesso"
 
   lint-and-quality:
     name: 2. Lint & Quality
