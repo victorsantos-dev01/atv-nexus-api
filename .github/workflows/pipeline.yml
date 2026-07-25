@@ -1,86 +1,89 @@
-name: CI/CD Pipeline - Nexus API
+name: Delivery API Pipeline
 
 on:
-  push:
-    branches: [ "main", "master" ]
+  push: 
+    branches:
+      - main
   pull_request:
-    branches: [ "main", "master" ]
+    branches:
+      - main
 
 jobs:
-  # Fase 1: SAST e Build (Validação inicial de segurança e estrutura)
-  sast-build:
-    name: SAST and Build
+  sast:
+    name: 0. SAST (Segurança)
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout Code
+      - name: Checkout do código
         uses: actions/checkout@v5
 
-      - name: Setup Node.js
+      - name: Executar Análise SAST (njsscan)
+        uses: ajinabraham/njsscan-action@master
+        with:
+          args: '.'
+
+  build:
+    name: 1. Build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout do código
+        uses: actions/checkout@v5
+
+      - name: Configurar o Node.js
         uses: actions/setup-node@v5
         with:
           node-version: '24'
+          cache: 'npm'
 
-      - name: Install Dependencies
-        run: npm ci
+      - name: Instalar dependências
+        run: npm install
 
-      - name: Build / Check Structure
-        run: npm run build --if-present
+      - name: Compilar o código
+        run: npm run build
 
-  # Fase 2: Testes Unitários e Qualidade (Lint)
+  lint-and-quality:
+    name: 2. Lint & Quality
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+          cache: 'npm'
+          
+      - run: npm install
+      
+      - name: Executar Linter (ESLint)
+        run: npm run lint
+
   test:
-    name: Unit Tests
-    needs: sast-build
+    name: 3. Test
+    needs: build
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout Code
-        uses: actions/checkout@v5
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: '24'
-
-      - name: Install Dependencies
-        run: npm ci
-
-      - name: Run Unit Tests
+          cache: 'npm'
+          
+      - run: npm install
+      
+      - name: Executar Testes Unitários
         run: npm test
 
-  lint-quality:
-    name: Lint Quality
-    needs: sast-build
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout Code
-        uses: actions/checkout@v5
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v5
-        with:
-          node-version: '24'
-
-      - name: Install Dependencies
-        run: npm ci
-
-      - name: Run Lint
-        run: npx eslint .
-
-  # Fase 3: Testes de API E2E (Só rodam se test e lint-quality passarem)
   api-tests:
-    name: API E2E Tests (Curl)
+    name: 4. API E2E Tests (Curl)
+    needs: [lint-and-quality, test]
     runs-on: ubuntu-latest
-    needs: [test, lint-quality]
     steps:
-      - name: Checkout Code
-        uses: actions/checkout@v5
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: '24'
+          cache: 'npm'
 
-      - name: Install Dependencies
-        run: npm ci
+      - run: npm install
 
       - name: Start API
         run: npm start &
